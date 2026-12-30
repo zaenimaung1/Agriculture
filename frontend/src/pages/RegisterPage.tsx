@@ -3,7 +3,8 @@ import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import { Link, useNavigate } from "react-router-dom";
 import { getApiErrorMessage } from "../api/client";
-import { register as registerUser } from "../services/authService";
+import { GoogleIcon } from "../components/GoogleIcon";
+import { getSsoLoginUrl, register as registerUser } from "../services/authService";
 import type { RegisterPayload } from "../types";
 
 const capabilities = [
@@ -105,6 +106,20 @@ export function RegisterPage() {
             {isSubmitting ? "အကောင့်ဖွင့်နေပါသည်..." : "အကောင့်ဖွင့်မည်"}
           </button>
         </form>
+
+        <div className="my-4 flex items-center gap-3 text-xs text-[#607D8B]">
+          <span className="h-px flex-1 bg-cream-200" />
+          <span>OR</span>
+          <span className="h-px flex-1 bg-cream-200" />
+        </div>
+        <button
+          type="button"
+          className="btn-secondary w-full"
+          onClick={() => window.location.assign(getSsoLoginUrl(undefined, "register"))}
+        >
+          <GoogleIcon className="h-4 w-4" />
+          Continue with Google
+        </button>
 
         <p className="mt-6 border-t border-cream-200 pt-4 text-center text-sm text-[#607D8B]">
           အကောင့်ရှိပြီးသားလား။ <Link to="/login" className="font-semibold text-brand-700 hover:underline">အကောင့်ဝင်ရန်</Link>

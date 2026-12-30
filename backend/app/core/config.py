@@ -1,4 +1,5 @@
 ﻿from pathlib import Path
+from urllib.parse import urlsplit
 
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,6 +21,11 @@ class Settings(BaseSettings):
     jwt_secret_key: str
     jwt_algorithm: str = "HS256"
     jwt_expires_minutes: int = 60 * 24 * 7
+    oidc_issuer_url: str = ""
+    oidc_client_id: str = ""
+    oidc_client_secret: str = ""
+    oidc_redirect_uri: str = ""
+    oidc_frontend_url: str = ""
 
     chat_provider: str = "gemini"
     chat_model: str = Field(default="gemini-2.5-flash", validation_alias=AliasChoices("GEMINI_MODEL", "GEMINI_CHAT_MODEL", "CHAT_MODEL"))
@@ -74,6 +80,41 @@ class Settings(BaseSettings):
 
     def allowed_origins_list(self) -> list[str]:
         return [o.strip() for o in self.allowed_origins.split(",") if o.strip()]
+
+    @property
+    def oidc_enabled(self) -> bool:
+        if not all(
+            value.strip()
+            for value in (
+                self.oidc_issuer_url,
+                self.oidc_client_id,
+                self.oidc_client_secret,
+                self.oidc_redirect_uri,
+            )
+        ):
+            return False
+
+        local_http_allowed = self.environment.lower() in {"local", "development", "dev", "test"}
+        for value in (self.oidc_issuer_url, self.oidc_redirect_uri):
+            try:
+                parsed = urlsplit(value)
+            except ValueError:
+                return False
+            is_local_http = (
+                local_http_allowed
+                and parsed.scheme == "http"
+                and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+            )
+            if (
+                not parsed.hostname
+                or parsed.username
+                or parsed.password
+                or parsed.query
+                or parsed.fragment
+                or (parsed.scheme != "https" and not is_local_http)
+            ):
+                return False
+        return True
 
 
 settings = Settings()

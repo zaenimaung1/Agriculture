@@ -102,8 +102,14 @@ Set these in `backend/.env`:
 | `CHUNK_SIZE`                | Character length per chunk                    |
 | `CHUNK_OVERLAP`             | Overlap between consecutive chunks            |
 | `MAX_UPLOAD_MB`             | Maximum upload size in megabytes              |
+| `OIDC_ISSUER_URL`           | Optional OIDC provider issuer URL              |
+| `OIDC_CLIENT_ID`            | OIDC application client ID                     |
+| `OIDC_CLIENT_SECRET`        | OIDC application client secret                 |
+| `OIDC_REDIRECT_URI`         | Registered callback URL (`/api/v1/auth/sso/callback`) |
+| `OIDC_FRONTEND_URL`         | Frontend origin used after SSO                 |
 
 > Gemini keys stay on the backend and are never exposed to the frontend.
+> SSO is disabled until all OIDC settings are configured. It uses Authorization Code + PKCE and validates the OIDC response and verified email. Login-page SSO requires an existing account; registration-page SSO creates an account if that verified email does not exist. When SSO is enabled, startup creates a unique case-insensitive index on `users.email` to prevent duplicates; startup will fail if existing duplicate email records must be resolved first. The existing user fields, JWT, and role authorization flow are reused. App logout clears the local JWT; it does not end the identity-provider session. Register the exact callback URL with the identity provider; use HTTPS outside local development.
 
 ---
 
@@ -113,6 +119,8 @@ Set these in `backend/.env`:
 |--------|--------------------------------------------------|-------------------------------------|
 | POST   | `/api/v1/register`                               | Create a new user account           |
 | POST   | `/api/v1/login`                                  | Authenticate and receive a JWT      |
+| GET    | `/api/v1/auth/sso/login`                         | Start configured OIDC sign-in       |
+| GET    | `/api/v1/auth/sso/callback`                      | Complete OIDC sign-in               |
 | POST   | `/api/v1/chat`                                   | Ask a farming question              |
 | GET    | `/api/v1/history`                                | Retrieve past conversation history  |
 | POST   | `/api/v1/documents/upload`                       | Upload a new agriculture document (admin) |
