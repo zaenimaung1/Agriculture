@@ -1,5 +1,6 @@
 ﻿from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.sessions import SessionMiddleware
 
 from app.core.config import settings
 from app.db.chroma import connect_chroma
@@ -20,6 +21,14 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.jwt_secret_key,
+    session_cookie="sso_session",
+    max_age=600,
+    same_site="lax",
+    https_only=settings.environment.lower() not in {"local", "development", "dev", "test"},
+)
 
 app.include_router(auth.router, prefix=settings.api_v1_prefix, tags=["auth"])
 app.include_router(documents.router, prefix=settings.api_v1_prefix, tags=["documents"])
@@ -32,6 +41,8 @@ app.include_router(history.router, prefix=settings.api_v1_prefix, tags=["history
 @app.on_event("startup")
 async def on_startup():
     connect_mongodb()
+    if settings.oidc_enabled:
+        await auth.ensure_user_email_index()
     await auth.ensure_admin_user()
     configure_embeddings()
     connect_chroma()

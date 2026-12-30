@@ -1,10 +1,12 @@
 import { Bug, Droplets, Leaf, LockKeyhole, LogIn, Mail, Sprout, Wheat } from "lucide-react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getApiErrorMessage } from "../api/client";
+import { GoogleIcon } from "../components/GoogleIcon";
 import { userFromToken, useAuthStore } from "../contexts/authStore";
-import { login } from "../services/authService";
+import { getSsoLoginUrl, login } from "../services/authService";
 
 interface LoginForm {
   email: string;
@@ -24,6 +26,37 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const setSession = useAuthStore((state) => state.setSession);
+  useEffect(() => {
+    const fragment = new URLSearchParams(window.location.hash.slice(1));
+    const token = fragment.get("access_token");
+    if (token) {
+      const returnTo = fragment.get("return_to");
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+      const user = userFromToken(token);
+      setSession(token, user);
+      toast.success("အောင်မြင်စွာ ဝင်ရောက်ပြီးပါပြီ။");
+      const target = returnTo?.startsWith("/")
+        && !returnTo.startsWith("//")
+        && !returnTo.includes("\\")
+        && !returnTo.split("").some((character) => character.charCodeAt(0) < 32)
+        ? returnTo
+        : user.role === "admin" ? "/admin" : "/dashboard";
+      navigate(target, { replace: true });
+      return;
+    }
+
+    const error = new URLSearchParams(location.search).get("sso_error");
+    if (error) {
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+      const messages: Record<string, string> = {
+        account_not_found: "No existing account matches this SSO identity.",
+        authentication_failed: "SSO sign-in failed. Please try again.",
+        email_unverified: "The identity provider did not verify this email address.",
+        unavailable: "SSO is not configured for this application yet.",
+      };
+      toast.error(messages[error] ?? "SSO sign-in failed. Please try again.");
+    }
+  }, [location.search, navigate, setSession]);
   const {
     register,
     handleSubmit,
@@ -104,6 +137,26 @@ export function LoginPage() {
             {isSubmitting ? "ဝင်ရောက်နေပါသည်..." : "အကောင့်ဝင်မည်"}
           </button>
         </form>
+
+        <div className="my-4 flex items-center gap-3 text-xs text-[#607D8B]">
+          <span className="h-px flex-1 bg-cream-200" />
+          <span>OR</span>
+          <span className="h-px flex-1 bg-cream-200" />
+        </div>
+        <button
+          type="button"
+          className="btn-secondary w-full"
+          onClick={() => {
+            const requestedPath = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from;
+            const returnTo = requestedPath
+              ? `${requestedPath.pathname ?? ""}${requestedPath.search ?? ""}${requestedPath.hash ?? ""}`
+              : undefined;
+            window.location.assign(getSsoLoginUrl(returnTo));
+          }}
+        >
+          <GoogleIcon className="h-4 w-4" />
+          Continue with Google
+        </button>
 
         <p className="mt-6 border-t border-cream-200 pt-4 text-center text-sm text-[#607D8B]">
           အကောင့်မရှိသေးပါသလား။ <Link to="/register" className="font-semibold text-brand-700 hover:underline">အကောင့်ဖွင့်ရန်</Link>

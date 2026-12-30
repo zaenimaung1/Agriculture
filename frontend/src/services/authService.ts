@@ -14,3 +14,10 @@ export async function login(payload: LoginPayload): Promise<AuthResponse> {
   const { data } = await apiClient.post<AuthResponse>("/login", payload);
   return data;
 }
+
+export function getSsoLoginUrl(returnTo?: string, intent: "login" | "register" = "login"): string {
+  const url = new URL(`${apiClient.defaults.baseURL}/auth/sso/login`, window.location.origin);
+  if (returnTo) url.searchParams.set("return_to", returnTo);
+  url.searchParams.set("intent", intent);
+  return url.toString();
+}
